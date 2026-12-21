@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  passwordHash String
+  apiKeys      ApiKey[]
+  projects     Project[]
+  llmRequests  LLMRequest[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model ApiKey {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId   String?
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  name        String
+  keyHash     String       @unique
+  prefix      String
+  expiresAt   DateTime?
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  llmRequests LLMRequest[]
+  createdAt   DateTime     @default(now())
+
+  @@index([userId])
+  @@index([projectId])
+}
+
+model Project {
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  apiKeys       ApiKey[]
+  conversations Conversation[]
+  llmRequests   LLMRequest[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([userId])
+}
+
+model Conversation {
+  id           String        @id @default(cuid())
+  projectId    String
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title        String
+  status       String        @default("active")
+  version      Int           @default(1)
+  messages     Message[]
+  llmRequests  LLMRequest[]
+  memoryChunks MemoryChunk[]
+  memoryFacts  MemoryFact[]
+  sessionState SessionState?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([projectId, updatedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sequence       Int
+  role           String
+  content        String       @db.Text
+  provider       String?
+  model          String?
+  requestId      String?
+  createdAt      DateTime     @default(now())
+
+  @@unique([conversationId, sequence])
+  @@index([conversationId])
+}
+
+model LLMRequest {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId      String
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  apiKeyId       String?
+  apiKey         ApiKey?      @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  provider       String?
+  model          String?
+  status         String
+  latencyMs      Int
+  attemptCount   Int          @default(1)
+  fallbackUsed   Boolean      @default(false)
+  errorCode      String?
+  errorMessage   String?
+  idempotencyKey String?
+  usage          UsageRecord?
+  createdAt      DateTime     @default(now())
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([conversationId, createdAt])
+  @@index([provider, createdAt])
+  @@index([status, createdAt])
+}
+
+model UsageRecord {
+  id               String     @id @default(cuid())
+  requestId        String     @unique
+  request          LLMRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider         String
+  model            String
+  inputTokens      Int
+  outputTokens     Int
+  totalTokens      Int
+  estimatedCostUsd Decimal    @default(0) @db.Decimal(12, 8)
+  createdAt        DateTime   @default(now())
+
+  @@index([provider, createdAt])
+  @@index([model, createdAt])
+}
+
+model MemoryChunk {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  topic          String       @default("general")
+  content        String       @db.Text
+  startSequence  Int
+  endSequence    Int
+  embeddingModel String
+  embedding      Float[]
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, topic])
+  @@index([conversationId, endSequence])
+}
+
+model MemoryFact {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  key            String
+  value          String
+  status         String       @default("active")
+  sourceSequence Int?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([conversationId, status])
+  @@index([conversationId, key])
+}
+
+model SessionState {
+  conversationId String       @id
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  activeTask     String       @default("")
+  summary        String       @default("") @db.Text
+  version        Int          @default(1)
+  updatedAt      DateTime     @updatedAt
+}
