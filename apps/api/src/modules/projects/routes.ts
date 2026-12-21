@@ -87,6 +87,22 @@ export function createProjectRouter(): Router {
     "/:id",
     asyncHandler(async (req, res) => {
       const { id } = idParamsSchema.parse(req.params);
+      const deleteMemory = req.query.deleteMemory !== "false";
+
+      if (!deleteMemory) {
+        const existing = await prisma.project.findFirst({
+          where: { id, userId: req.currentUser!.id },
+          select: { id: true }
+        });
+        if (!existing) throw new NotFoundError("Project not found");
+
+        await prisma.conversation.updateMany({
+          where: { projectId: id },
+          data: { status: "archived" }
+        });
+        return res.json({ deleted: false, archived: true, memoryPreserved: true });
+      }
+
       const result = await prisma.project.deleteMany({
         where: { id, userId: req.currentUser!.id }
       });

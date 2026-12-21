@@ -5,6 +5,7 @@ import {
   GeminiEmbeddingProvider,
   keywordOverlapScore,
   LocalHashEmbeddingProvider,
+  ResilientEmbeddingProvider,
   type EmbeddingProvider
 } from "./embeddings.js";
 import { extractFactsFromMessage } from "./fact-extractor.js";
@@ -38,13 +39,15 @@ export interface RetrievedContext {
 }
 
 export function createDefaultEmbeddingProvider(appConfig: AppConfig): EmbeddingProvider {
+  const local = new LocalHashEmbeddingProvider(64);
   if (appConfig.geminiApiKey) {
-    return new GeminiEmbeddingProvider({
+    const gemini = new GeminiEmbeddingProvider({
       apiKey: appConfig.geminiApiKey,
       model: appConfig.geminiEmbeddingModel
     });
+    return new ResilientEmbeddingProvider(gemini, local);
   }
-  return new LocalHashEmbeddingProvider(64);
+  return local;
 }
 
 export class MemoryService {
@@ -175,11 +178,15 @@ export class MemoryService {
 
     const ranked = storedChunks
       .map((chunk): RetrievedChunk => {
-        const semanticScore = cosineSimilarity(queryVector, chunk.embedding);
+        const dimensionsMatch = chunk.embedding.length === queryVector.length;
+        const semanticScore = dimensionsMatch ? cosineSimilarity(queryVector, chunk.embedding) : 0;
         const keywordScore = keywordOverlapScore(query, chunk.content);
         const recencyBoost = (chunk.endSequence / maxSequence) * 0.05;
         const combinedScore = Number(
-          (semanticScore * 0.65 + keywordScore * 0.35 + recencyBoost).toFixed(4)
+          (dimensionsMatch
+            ? semanticScore * 0.65 + keywordScore * 0.35 + recencyBoost
+            : keywordScore * 0.9 + recencyBoost
+          ).toFixed(4)
         );
         return {
           id: chunk.id,

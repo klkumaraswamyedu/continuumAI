@@ -92,6 +92,18 @@ export function createApiKeyRouter(): Router {
     authenticate,
     asyncHandler(async (req, res) => {
       const { id } = idParamsSchema.parse(req.params);
+      const permanent = req.query.permanent === "true";
+
+      if (permanent) {
+        const result = await prisma.apiKey.deleteMany({
+          where: { id, userId: req.currentUser!.id }
+        });
+        if (result.count === 0) {
+          throw new NotFoundError("API key not found");
+        }
+        return res.status(204).send();
+      }
+
       const result = await prisma.apiKey.updateMany({
         where: { id, userId: req.currentUser!.id, revokedAt: null },
         data: { revokedAt: new Date() }

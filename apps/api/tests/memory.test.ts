@@ -61,4 +61,14 @@ describe("extractFactsFromMessage", () => {
   it("returns empty array without decision cues", () => {
     expect(extractFactsFromMessage("What is PostgreSQL?")).toEqual([]);
   });
+
+  it("extracts user profile facts like name and height", () => {
+    const facts = extractFactsFromMessage("Hyy my name is Kumaraswamy and I am 6.3 feet tall");
+    expect(facts).toEqual(
+      expect.arrayContaining([
+        { key: "user_name", value: "Kumaraswamy" },
+        { key: "user_height", value: "6.3 feet" }
+      ])
+    );
+  });
 });

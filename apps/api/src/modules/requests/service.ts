@@ -252,11 +252,27 @@ export class RequestOrchestrator {
       triedCandidates += 1;
 
       try {
+        // Inject the executing provider's true identity so cross-provider handoffs
+        // never parrot an earlier assistant message's model name from history.
+        const identityInstruction =
+          `[Continuum Gateway Identity] You are currently executing via provider "${candidate.provider.id}" ` +
+          `(${candidate.provider.displayName}) using model "${candidate.model}". ` +
+          `If the user asks which provider, API, or model you are, answer accurately using this identity ` +
+          `even if earlier assistant messages in the conversation came from a different provider.`;
+
+        const candidateMessages: LLMMessage[] =
+          llmMessages[0]?.role === "system"
+            ? [
+                { role: "system", content: `${identityInstruction}\n\n${llmMessages[0].content}` },
+                ...llmMessages.slice(1)
+              ]
+            : [{ role: "system", content: identityInstruction }, ...llmMessages];
+
         const retryResult = await retryWithBackoff(
           () =>
             candidate.provider.generate({
               model: candidate.model,
-              messages: llmMessages,
+              messages: candidateMessages,
               temperature: input.temperature,
               maxTokens: input.maxTokens,
               timeoutMs: this.providerTimeoutMs

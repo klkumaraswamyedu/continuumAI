@@ -131,6 +131,40 @@ function normalizeVector(vector: number[]): number[] {
   return vector.map((v) => Number((v / norm).toFixed(6)));
 }
 
+/**
+ * Tries a primary embedding provider (e.g., Gemini) and transparently falls back
+ * to a local deterministic embedding provider if the external endpoint returns 404/error.
+ */
+export class ResilientEmbeddingProvider implements EmbeddingProvider {
+  private readonly primary: EmbeddingProvider;
+  private readonly fallback: EmbeddingProvider;
+  private useFallback = false;
+
+  constructor(primary: EmbeddingProvider, fallback: EmbeddingProvider = new LocalHashEmbeddingProvider(64)) {
+    this.primary = primary;
+    this.fallback = fallback;
+  }
+
+  get model(): string {
+    return this.useFallback ? this.fallback.model : this.primary.model;
+  }
+
+  get dimensions(): number {
+    return this.useFallback ? this.fallback.dimensions : this.primary.dimensions;
+  }
+
+  async embed(text: string): Promise<number[]> {
+    if (!this.useFallback) {
+      try {
+        return await this.primary.embed(text);
+      } catch {
+        this.useFallback = true;
+      }
+    }
+    return this.fallback.embed(text);
+  }
+}
+
 function fnv1aHash(str: string): number {
   let hash = 2166136261;
   for (let i = 0; i < str.length; i += 1) {

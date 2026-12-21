@@ -61,11 +61,26 @@ const DECISION_CUE = /\b(chose|choose|using|use|switched to|switch to|migrated t
  * Keeps decision history versionable (old facts are marked superseded instead of overwritten).
  */
 export function extractFactsFromMessage(content: string): ExtractedFact[] {
-  if (!DECISION_CUE.test(content)) {
-    return [];
+  const facts: ExtractedFact[] = [];
+
+  // Extract explicit user profile facts (e.g., "my name is Kumaraswamy", "I am 6.3 feet tall")
+  const nameMatch = content.match(/\bmy name is\s+([A-Za-z][A-Za-z .'-]{0,40})/i);
+  if (nameMatch?.[1]) {
+    const cleaned = nameMatch[1].replace(/\b(and|but|so|i|who)\b.*$/i, "").trim();
+    if (cleaned) {
+      facts.push({ key: "user_name", value: cleaned });
+    }
   }
 
-  const facts: ExtractedFact[] = [];
+  const heightMatch = content.match(/\bi am\s+(\d+(?:\.\d+)?)\s*(feet|foot|ft|cm|meters|m)\s*(tall)?/i);
+  if (heightMatch?.[1] && heightMatch[2]) {
+    facts.push({ key: "user_height", value: `${heightMatch[1]} ${heightMatch[2].toLowerCase()}` });
+  }
+
+  if (!DECISION_CUE.test(content)) {
+    return facts;
+  }
+
   for (const rule of TECHNOLOGY_RULES) {
     for (const candidate of rule.values) {
       if (candidate.pattern.test(content)) {

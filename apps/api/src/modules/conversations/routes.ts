@@ -61,11 +61,37 @@ export function createConversationRouter(): Router {
       });
       if (!project) throw new NotFoundError("Project not found");
 
+      const includeArchived = req.query.includeArchived === "true";
       const conversations = await prisma.conversation.findMany({
-        where: { projectId: project.id },
+        where: {
+          projectId: project.id,
+          ...(includeArchived ? {} : { status: "active" })
+        },
         orderBy: { updatedAt: "desc" }
       });
       return res.json(conversations);
+    })
+  );
+
+  router.get(
+    "/conversations",
+    authenticate,
+    asyncHandler(async (req, res) => {
+      const includeArchived = req.query.includeArchived === "true";
+      const conversations = await prisma.conversation.findMany({
+        where: {
+          project: { userId: req.currentUser!.id },
+          ...(includeArchived ? {} : { status: "active" })
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 30,
+        include: {
+          project: {
+            select: { id: true, name: true }
+          }
+        }
+      });
+      return res.json({ conversations });
     })
   );
 
@@ -132,6 +158,17 @@ export function createConversationRouter(): Router {
     authenticate,
     asyncHandler(async (req, res) => {
       const { id } = idParamsSchema.parse(req.params);
+      const deleteMemory = req.query.deleteMemory !== "false";
+
+      if (!deleteMemory) {
+        const result = await prisma.conversation.updateMany({
+          where: { id, project: { userId: req.currentUser!.id } },
+          data: { status: "archived" }
+        });
+        if (result.count === 0) throw new NotFoundError("Conversation not found");
+        return res.json({ deleted: false, archived: true, memoryPreserved: true });
+      }
+
       const result = await prisma.conversation.deleteMany({
         where: { id, project: { userId: req.currentUser!.id } }
       });

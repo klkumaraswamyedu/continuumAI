@@ -106,8 +106,8 @@ export default function OverviewCharts({
               <svg viewBox="0 0 426 176" width="100%" height="100%" role="img" aria-label="Latency chart">
                 <defs>
                   <linearGradient id="latencyArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#60a5fa" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#818cf8" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#818cf8" stopOpacity="0" />
                   </linearGradient>
                 </defs>
 
@@ -133,10 +133,10 @@ export default function OverviewCharts({
                   const y = 142 - h;
                   const fill =
                     req.status === "failed"
-                      ? "#f87171"
+                      ? "#fb7185"
                       : req.provider === "groq"
                         ? "#34d399"
-                        : "#60a5fa";
+                        : "#38bdf8";
 
                   return (
                     <g key={req.id}>
@@ -161,7 +161,7 @@ export default function OverviewCharts({
                   <polyline
                     points={polylineStr}
                     fill="none"
-                    stroke="#93c5fd"
+                    stroke="#818cf8"
                     strokeWidth="1.5"
                     strokeOpacity="0.55"
                   />
@@ -170,7 +170,7 @@ export default function OverviewCharts({
             </div>
             <div className="chart-legend">
               <span>
-                <span className="legend-dot" style={{ background: "#60a5fa" }} />
+                <span className="legend-dot" style={{ background: "#38bdf8" }} />
                 Gemini
               </span>
               <span>
@@ -178,7 +178,7 @@ export default function OverviewCharts({
                 Groq
               </span>
               <span>
-                <span className="legend-dot" style={{ background: "#f87171" }} />
+                <span className="legend-dot" style={{ background: "#fb7185" }} />
                 Failed
               </span>
               <span>
@@ -241,7 +241,7 @@ export default function OverviewCharts({
                 </span>
               </div>
               <div className="share-track">
-                <div className="share-fill" style={{ width: `${geminiReqPct}%`, background: "#60a5fa" }} />
+                <div className="share-fill" style={{ width: `${geminiReqPct}%`, background: "#38bdf8" }} />
                 <div className="share-fill" style={{ width: `${groqReqPct}%`, background: "#34d399" }} />
               </div>
             </div>
@@ -254,7 +254,7 @@ export default function OverviewCharts({
                 </span>
               </div>
               <div className="share-track">
-                <div className="share-fill" style={{ width: `${geminiTokPct}%`, background: "#60a5fa" }} />
+                <div className="share-fill" style={{ width: `${geminiTokPct}%`, background: "#38bdf8" }} />
                 <div className="share-fill" style={{ width: `${groqTokPct}%`, background: "#34d399" }} />
               </div>
             </div>
