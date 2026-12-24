@@ -579,7 +579,7 @@ export default function App() {
       </div>
 
       {/* Main full-width content */}
-      <main className="main-full">
+      <main className={`main-full ${tab === "projects" ? "is-chat" : ""}`}>
         <div className="header">
           <div className="row" style={{ gap: 14 }}>
             <button
@@ -847,6 +847,18 @@ export default function App() {
                   >
                     Generate key
                   </button>
+                  {(newKeyName.trim() || keyScopeProjectId) && (
+                    <button
+                      className="btn secondary"
+                      type="button"
+                      onClick={() => {
+                        setNewKeyName("");
+                        setKeyScopeProjectId("");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </form>
 
                 {createdKeySecret && (
@@ -857,9 +869,21 @@ export default function App() {
                     />
                     <div className="row code-light" style={{ justifyContent: "space-between" }}>
                       <code style={{ wordBreak: "break-all" }}>{createdKeySecret}</code>
-                      <button className="btn secondary sm" type="button" onClick={copySecretKey}>
-                        {copiedKey ? "Copied!" : "Copy"}
-                      </button>
+                      <div className="row" style={{ gap: 6 }}>
+                        <button className="btn secondary sm" type="button" onClick={copySecretKey}>
+                          {copiedKey ? "Copied!" : "Copy"}
+                        </button>
+                        <button
+                          className="btn ghost sm"
+                          type="button"
+                          onClick={() => {
+                            setCreatedKeySecret(null);
+                            setCopiedKey(false);
+                          }}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}

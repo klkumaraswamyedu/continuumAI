@@ -94,17 +94,35 @@ export default function ProjectsSidebar({
         </div>
 
         {showNewProject && (
-          <form className="cgpt-inline-form" onSubmit={handleCreateProject}>
+          <form className="cgpt-inline-form cgpt-inline-form-col" onSubmit={handleCreateProject}>
             <input
               className="cgpt-inline-input"
               placeholder="Project name…"
               value={projectDraft}
               onChange={(e) => setProjectDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setShowNewProject(false);
+                  setProjectDraft("");
+                }
+              }}
               autoFocus
             />
-            <button className="btn sm" type="submit">
-              Add
-            </button>
+            <div className="cgpt-inline-actions">
+              <button className="btn sm" type="submit">
+                Create
+              </button>
+              <button
+                className="btn secondary sm"
+                type="button"
+                onClick={() => {
+                  setShowNewProject(false);
+                  setProjectDraft("");
+                }}
+              >
+                Cancel
+              </button>
+            </div>
           </form>
         )}
 
@@ -174,7 +192,7 @@ export default function ProjectsSidebar({
                     <div className="cgpt-nested">
                       {newChatForProject === project.id && (
                         <form
-                          className="cgpt-inline-form"
+                          className="cgpt-inline-form cgpt-inline-form-col"
                           onSubmit={(e) => void handleCreateChat(e, project.id)}
                         >
                           <input
@@ -182,11 +200,29 @@ export default function ProjectsSidebar({
                             placeholder="Chat title…"
                             value={chatDraft}
                             onChange={(e) => setChatDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") {
+                                setNewChatForProject(null);
+                                setChatDraft("");
+                              }
+                            }}
                             autoFocus
                           />
-                          <button className="btn sm" type="submit">
-                            Add
-                          </button>
+                          <div className="cgpt-inline-actions">
+                            <button className="btn sm" type="submit">
+                              Create
+                            </button>
+                            <button
+                              className="btn secondary sm"
+                              type="button"
+                              onClick={() => {
+                                setNewChatForProject(null);
+                                setChatDraft("");
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
                         </form>
                       )}
 

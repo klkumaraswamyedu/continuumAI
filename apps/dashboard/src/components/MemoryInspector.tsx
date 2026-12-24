@@ -114,6 +114,15 @@ export default function MemoryInspector({
           <button className="btn" type="submit">
             Run retrieval test
           </button>
+          {retrieveQuery.trim() && (
+            <button
+              className="btn secondary"
+              type="button"
+              onClick={() => onChangeQuery("")}
+            >
+              Cancel
+            </button>
+          )}
         </form>
 
         {retrieveData && (
