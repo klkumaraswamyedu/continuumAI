@@ -257,8 +257,15 @@ describe("Continuum AI API integration (Express)", () => {
     expect(res.body.message.content).toBe("Hello from mock Groq fallback");
 
     const lastGroqCall = mockGroq.calls[mockGroq.calls.length - 1]!;
-    expect(lastGroqCall.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
-    expect(lastGroqCall.messages[0]!.content).toBe("We chose PostgreSQL.");
+    expect(lastGroqCall.messages.map((m) => m.role)).toEqual([
+      "system",
+      "user",
+      "assistant",
+      "user"
+    ]);
+    expect(lastGroqCall.messages[0]!.content).toContain("[Continuum Gateway Identity]");
+    expect(lastGroqCall.messages[0]!.content).toContain('provider "groq"');
+    expect(lastGroqCall.messages[1]!.content).toBe("We chose PostgreSQL.");
 
     const msgRes = await request(app)
       .get(`/api/v1/conversations/${conversationIdA}/messages`)
